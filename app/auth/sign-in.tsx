@@ -2,24 +2,30 @@ import {
   View, Text, TextInput, TouchableOpacity,
   StyleSheet, KeyboardAvoidingView, Platform
 } from 'react-native';
-import { useState } from 'react';
-import { router } from 'expo-router';
+import { router } from 'expo-router'; // 1. ԱՎԵԼԱՑՎԵԼ Է ROUTER-Ը
+import { useForm, Controller, SubmitHandler } from 'react-hook-form';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useUserStore } from '../../store/useUserStore';
 
-export default function SignIn() {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+interface SignInFormValues {
+  email: string;
+  password:  string;
+}
 
+export default function SignIn() {
   const signIn = useAuthStore((state) => state.signIn);
   const setProfile = useUserStore((state) => state.setProfile);
 
-  const handleSignIn = () => {
-    if (!email || !password) return;
+  const { control, handleSubmit, formState: { errors } } = useForm<SignInFormValues>({
+    defaultValues: {
+      email: '',
+      password: ''
+    }
+  });
 
-    const mockToken = 'mock-jwt-token-xyz-123';
-    signIn(mockToken);
-    setProfile('Alex Morgan', email);
+  const onSubmit: SubmitHandler<SignInFormValues> = (data) => {
+    signIn();
+    setProfile('Alex Morgan', data.email);
   };
 
   return (
@@ -37,35 +43,70 @@ export default function SignIn() {
 
         <View style={styles.inputWrap}>
           <Text style={styles.label}>EMAIL</Text>
-          <TextInput
-            style={styles.input}
-            value={email}
-            onChangeText={setEmail}
-            placeholder="alex@example.com"
-            placeholderTextColor="rgba(255,255,255,0.25)"
-            keyboardType="email-address"
-            autoCapitalize="none"
+          <Controller
+            control={control}
+            name="email"
+            rules={{
+              required: 'Email is required',
+              pattern: {
+                value: /\S+@\S+\.\S+/,
+                message: 'Invalid email address'
+              }
+            }}
+            render={({ field: { onChange, onBlur, value } }) => (
+              <TextInput
+                style={[styles.input, errors.email && styles.inputError]}
+                onBlur={onBlur}
+                onChangeText={onChange}
+                value={value}
+                placeholder="email"
+                placeholderTextColor="rgba(255,255,255,0.25)"
+                keyboardType="email-address"
+                autoCapitalize="none"
+              />
+            )}
           />
+          {errors.email && <Text style={styles.errorText}>{errors.email.message}</Text>}
         </View>
 
         <View style={styles.inputWrap}>
           <Text style={styles.label}>PASSWORD</Text>
-          <TextInput
-            style={styles.input}
-            value={password}
-            onChangeText={setPassword}
-            placeholder="••••••••"
-            placeholderTextColor="rgba(255,255,255,0.25)"
-            secureTextEntry
+          <Controller
+            control={control}
+            name="password"
+            rules={{
+              required: 'Password is required',
+              minLength: {
+                value: 6,
+                message: 'Password must be at least 6 characters'
+              }
+            }}
+            render={({ field: { onChange, onBlur, value } }) => (
+              <TextInput
+                style={[styles.input, errors.password && styles.inputError]}
+                onBlur={onBlur}
+                onChangeText={onChange}
+                value={value}
+                placeholder="••••••••"
+                placeholderTextColor="rgba(255,255,255,0.25)"
+                secureTextEntry
+              />
+            )}
           />
+          {errors.password && <Text style={styles.errorText}>{errors.password.message}</Text>}
         </View>
 
-        <TouchableOpacity style={styles.btn} onPress={handleSignIn} activeOpacity={0.85}>
+        <TouchableOpacity 
+          style={styles.btn} 
+          onPress={handleSubmit(onSubmit)} 
+          activeOpacity={0.85}
+        >
           <Text style={styles.btnText}>Sign In</Text>
         </TouchableOpacity>
 
         <View style={styles.footer}>
-          <Text style={styles.footerText}>Don't have an account? </Text>
+          <Text style={styles.footerText}>dont have an account? </Text>
+        
           <TouchableOpacity onPress={() => router.push('/auth/sign-up')}>
             <Text style={styles.link}>Sign Up</Text>
           </TouchableOpacity>
@@ -87,32 +128,32 @@ const styles = StyleSheet.create({
   },
   logo: { fontSize: 28, color: '#A78BFA' },
 
-  title: {
-    fontSize: 26, fontWeight: '800',
-    color: '#F0EEFF', textAlign: 'center',
-  },
-  subtitle: {
-    fontSize: 14, color: 'rgba(255,255,255,0.4)',
-    textAlign: 'center', marginBottom: 8,
-  },
+  title: { fontSize: 26, fontWeight: '800', color: '#F0EEFF', textAlign: 'center' },
+  subtitle: { fontSize: 14, color: 'rgba(255,255,255,0.4)', textAlign: 'center', marginBottom: 8 },
 
   inputWrap: { gap: 6 },
-  label: {
-    fontSize: 11, fontWeight: '600',
-    color: 'rgba(255,255,255,0.4)', letterSpacing: 1,
-  },
+  label: { fontSize: 11, fontWeight: '600', color: 'rgba(255,255,255,0.4)', letterSpacing: 1 },
   input: {
     height: 52, borderRadius: 16,
     backgroundColor: 'rgba(255,255,255,0.06)',
     borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)',
     paddingHorizontal: 16, color: '#F0EEFF', fontSize: 14,
   },
+  inputError: {
+    borderColor: '#EF4444',
+    backgroundColor: 'rgba(239,68,68,0.02)'
+  },
+  errorText: {
+    color: '#EF4444',
+    fontSize: 12,
+    fontWeight: '500',
+    marginLeft: 4
+  },
 
   btn: {
     height: 54, borderRadius: 16,
     backgroundColor: '#8B5CF6',
-    alignItems: 'center', justifyContent: 'center',
-    marginTop: 8,
+    alignItems: 'center', justifyContent: 'center', marginTop: 8,
   },
   btnText: { color: '#fff', fontSize: 15, fontWeight: '700' },
 
